@@ -3,7 +3,22 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { jwtVerify } from "jose";
 
+/** Primary workspace admin. */
 export const ADMIN_EMAIL = "care.savioursai@gmail.com";
+
+// Everyone allowed into the admin workspace (approved by the owner).
+// Override on Vercel with a comma-separated ADMIN_EMAILS env var if the team changes.
+const DEFAULT_ADMIN_EMAILS = [ADMIN_EMAIL, "me.harshit1308@gmail.com", "tripathiayush912@gmail.com"];
+
+export function adminEmails(): string[] {
+  const fromEnv = process.env.ADMIN_EMAILS?.split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
+  return fromEnv?.length ? fromEnv : DEFAULT_ADMIN_EMAILS;
+}
+
+export function normalizeAdminEmail(value: string): string | null {
+  const email = value.trim().toLowerCase();
+  return adminEmails().includes(email) ? email : null;
+}
 
 export function adminSecret() {
   if (!process.env.JWT_SECRET) throw new Error("JWT_SECRET is required");
@@ -13,7 +28,7 @@ export function adminSecret() {
 export async function verifyAdminToken(token: string) {
   try {
     const { payload } = await jwtVerify(token, adminSecret(), { algorithms: ["HS256"] });
-    return payload.role === "admin" && payload.email === ADMIN_EMAIL ? ADMIN_EMAIL : null;
+    return payload.role === "admin" && typeof payload.email === "string" ? normalizeAdminEmail(payload.email) : null;
   } catch { return null; }
 }
 

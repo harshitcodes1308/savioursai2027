@@ -249,7 +249,7 @@ export default function CreatorsDashboard({ creators }: { creators: Creator[] })
           padding: "60px 24px", textAlign: "center",
           background: "var(--bg-surface)", border: "1px solid var(--bg-border)", borderRadius: 16,
         }}>
-          <Handshake size={28} color="#00d4ff" style={{ margin: "0 auto 12px" }}/>
+          <Handshake size={28} color="var(--admin-accent)" style={{ margin: "0 auto 12px" }}/>
           <div style={{ fontFamily: "var(--font-display)", fontSize: 20, color: "var(--text-primary)", marginBottom: 6 }}>No creators yet</div>
           <div style={{ fontFamily: "var(--font-body)", fontSize: 13, color: "var(--text-muted)", marginBottom: 20 }}>Add your first affiliate creator to start offering discount codes.</div>
           <button onClick={openAdd} style={{ padding: "10px 24px", borderRadius: 10, cursor: "pointer", background: "var(--accent-gold)", color: "#0A0A0F", fontFamily: "var(--font-body)", fontSize: 13, fontWeight: 700, border: "none" }}>

@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
-import { jwtVerify } from "jose";
+import { SignJWT, jwtVerify } from "jose";
 
 /** Primary workspace admin. */
 export const ADMIN_EMAIL = "care.savioursai@gmail.com";
@@ -43,3 +43,13 @@ export async function verifyAdmin(request?: Request) {
     ? !!(await verifyAdminToken(authorization.slice(7)))
     : !!(await getAdminEmail());
 }
+
+/** Signed 7-day admin session token, stored in the HttpOnly `admin-token` cookie. */
+export function createAdminToken(email: string) {
+  return new SignJWT({ email, role: "admin" })
+    .setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("7d").sign(adminSecret());
+}
+
+export const ADMIN_COOKIE_OPTIONS = {
+  httpOnly: true, path: "/", maxAge: 60 * 60 * 24 * 7, sameSite: "lax" as const, secure: process.env.NODE_ENV === "production",
+};

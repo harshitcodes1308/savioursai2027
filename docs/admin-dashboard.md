@@ -2,6 +2,14 @@
 
 Open `/admin` and sign in with the configured administrator account. The default account is `care.savioursai@gmail.com`; the password is stored as a server-side bcrypt hash. Set `ADMIN_PASSWORD_HASH` to override the default hash. `JWT_SECRET` is required. Login is rate limited; the session is an HttpOnly cookie. Admin data pages, APIs and plan actions check this session.
 
+## Workspaces: ICSE ⇄ CBSE
+
+The sidebar has a workspace switcher. Saviours ICSE (saviours.pro) and Saviours CBSE (cbse.saviours.pro) are separate apps with separate databases; clicking the other workspace plays a hand-off screen and opens that app's admin already signed in.
+
+The current app issues a 60-second signed pass for the target workspace (`/api/admin/switch`). The browser carries it in the URL fragment (never sent to servers or logged) to `/admin-switch` on the other app, which exchanges it for its own admin session (`/api/admin/switch/accept`). The email must be an admin in both workspaces.
+
+Set `ADMIN_SWITCH_SECRET` to the same random string (32+ characters) in **both** Vercel projects. `NEXT_PUBLIC_ICSE_ADMIN_ORIGIN` and `NEXT_PUBLIC_CBSE_ADMIN_ORIGIN` override the default origins (`https://saviours.pro`, `https://cbse.saviours.pro`). Without the secret, the switcher opens the other workspace's sign-in page. `src/lib/admin-workspaces.ts` is identical in both repos except `CURRENT_WORKSPACE`.
+
 ## Metrics
 
 Overview, Revenue and Features default to **1 November 2026, 00:00 IST** as the standalone-business boundary. Their reporting-period selector can switch to **All time**. The Users directory is deliberately always all-time so historical students remain searchable and manageable regardless of the selected analytics period.

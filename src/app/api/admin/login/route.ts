@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { SignJWT } from "jose";
 import { compare } from "bcryptjs";
-import { adminSecret, normalizeAdminEmail } from "@/lib/admin-auth";
+import { ADMIN_COOKIE_OPTIONS, createAdminToken, normalizeAdminEmail } from "@/lib/admin-auth";
 import { checkRateLimitAsync, AUTH_RATE_LIMIT } from "@/lib/api-rate-limit";
 
 // Server-only hash; can be replaced through deployment configuration.
@@ -20,9 +19,8 @@ export async function POST(req: NextRequest) {
   if (!email || !validPassword) {
     return NextResponse.json({ error: "Invalid credentials" }, { status: 401 });
   }
-  const token = await new SignJWT({ email, role: "admin" })
-    .setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("7d").sign(adminSecret());
+  const token = await createAdminToken(email);
   const res = NextResponse.json({ success: true });
-  res.cookies.set("admin-token", token, { httpOnly: true, path: "/", maxAge: 60 * 60 * 24 * 7, sameSite: "lax", secure: process.env.NODE_ENV === "production" });
+  res.cookies.set("admin-token", token, ADMIN_COOKIE_OPTIONS);
   return res;
 }

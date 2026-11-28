@@ -2,6 +2,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, ShieldCheck } from "lucide-react";
+import type { CSSProperties } from "react";
+import { CURRENT_WORKSPACE, WORKSPACES } from "@/lib/admin-workspaces";
 export default function AdminLogin() {
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -31,9 +33,10 @@ export default function AdminLogin() {
     setLoading(false);
     router.refresh();
   };
-  return <div className="admin-root admin-login"><form onSubmit={submit} className="admin-login-card">
-    <div className="admin-brand"><span className="admin-brand-mark">S</span><span>Saviours AI<small>ADMIN WORKSPACE</small></span></div>
-    <div><div className="admin-eyebrow">Restricted access</div><h1>Welcome back.</h1><p>Sign in to manage your Saviours workspace.</p></div>
+  const workspace = WORKSPACES[CURRENT_WORKSPACE];
+  return <div className="admin-root admin-login" style={{ "--admin-accent": workspace.accent } as CSSProperties}><form onSubmit={submit} className="admin-login-card">
+    <div className="admin-brand"><span className="admin-brand-mark">S</span><span>Saviours AI<small>ADMIN · {workspace.short}</small></span></div>
+    <div><div className="admin-eyebrow">Restricted access</div><h1>Welcome back.</h1><p>Sign in to manage {workspace.name}.</p></div>
     {error && <div className="admin-error" role="alert">{error}</div>}
     <label>Email address<input type="email" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} inputMode="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com"/></label>
     <label>Password<input type="password" autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)}/></label>

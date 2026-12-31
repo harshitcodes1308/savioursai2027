@@ -5,4 +5,4 @@ export const colors = {
   success: '#3ECF8E', error: '#F87171', warning: '#FB923C',
 };
 
-export const API_BASE_URL = (process.env.EXPO_PUBLIC_API_URL || 'https://saviours.pro').replace(/\/$/, '');
+export const API_BASE_URL = (process.env.EXPO_PUBLIC_API_URL || 'https://www.saviours.pro').replace(/\/$/, '');

@@ -30,8 +30,8 @@ async function mobileRequest<T>(path: string, body?: object): Promise<T> {
   throw new Error('Please sign in again.');
 }
 
-export default function MasteryScreen({ onUpgrade }: { onUpgrade: () => void }) {
-  const [tab, setTab] = useState<Tab>('numericals');
+export default function MasteryScreen({ onUpgrade, initialTab = 'numericals', standalone = false }: { onUpgrade: () => void; initialTab?: Tab; standalone?: boolean }) {
+  const [tab, setTab] = useState<Tab>(initialTab);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [numericals, setNumericals] = useState<NumericalChapter[]>([]);
@@ -60,7 +60,7 @@ export default function MasteryScreen({ onUpgrade }: { onUpgrade: () => void }) 
   }
   async function loadNumericals() { const data = await mobileRequest<{ chapters: NumericalChapter[] }>('numericals'); setNumericals(data.chapters); }
   async function loadCompetency() { const data = await mobileRequest<{ subjects: CompetencySubject[] }>('competency'); setCompetency(data.subjects); }
-  useEffect(() => { void run(loadNumericals); }, []);
+  useEffect(() => { if (initialTab === 'numericals') void run(loadNumericals); else if (initialTab === 'competency') void run(loadCompetency); }, [initialTab]);
   function switchTab(next: Tab) {
     setTab(next); setError('');
     if (next === 'numericals' && !numericals.length) void run(loadNumericals);
@@ -113,8 +113,8 @@ export default function MasteryScreen({ onUpgrade }: { onUpgrade: () => void }) 
   const question = attempt?.questions[questionIndex];
   const hasDetail = tab === 'numericals' ? !!(numericalChapter || numericalTopic) : tab === 'competency' ? !!(competencySubject || attempt || result) : false;
   return <Screen>
-    <Eyebrow>MASTER YOUR SUBJECTS</Eyebrow><Title subtitle="Go deeper with real ICSE questions and guided practice.">Build confidence.</Title>
-    <View style={s.tabs}>{([['numericals', 'Numericals'], ['competency', 'Competency'], ['flip', 'Flip Java']] as const).map(([key, label]) => <Pressable key={key} accessibilityRole="tab" accessibilityState={{ selected: tab === key }} onPress={() => switchTab(key)} style={[s.tab, tab === key && s.tabActive]}><Text style={[s.tabText, tab === key && s.tabTextActive]}>{label}</Text></Pressable>)}</View>
+    <Eyebrow>STUDY & PRACTICE</Eyebrow><Title subtitle="Go deeper with real ICSE questions and guided practice.">{standalone ? tab === 'numericals' ? 'Numerical Mastery' : tab === 'competency' ? 'Competency Test' : 'Flip the Question' : 'Build confidence.'}</Title>
+    {!standalone && <View style={s.tabs}>{([['numericals', 'Numericals'], ['competency', 'Competency'], ['flip', 'Flip Java']] as const).map(([key, label]) => <Pressable key={key} accessibilityRole="tab" accessibilityState={{ selected: tab === key }} onPress={() => switchTab(key)} style={[s.tab, tab === key && s.tabActive]}><Text style={[s.tabText, tab === key && s.tabTextActive]}>{label}</Text></Pressable>)}</View>}
     {hasDetail && <Pressable accessibilityRole="button" onPress={back} style={s.back}><ArrowLeft color={c.cyan} size={18} /><Text style={s.backText}>Back</Text></Pressable>}
     <ErrorText message={error} />{busy && <Loading />}
 

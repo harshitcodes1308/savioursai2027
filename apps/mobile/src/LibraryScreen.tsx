@@ -38,8 +38,8 @@ async function getMobileJson<T>(path: string): Promise<T> {
   throw new Error('Please sign in again.');
 }
 
-export default function LibraryScreen({ onUpgrade }: { onUpgrade: (book?: { id: string; name: string }) => void }) {
-  const [tab, setTab] = useState<LibraryTab>('study');
+export default function LibraryScreen({ onUpgrade, initialTab = 'study', standalone = false }: { onUpgrade: (book?: { id: string; name: string }) => void; initialTab?: LibraryTab; standalone?: boolean }) {
+  const [tab, setTab] = useState<LibraryTab>(initialTab);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [studySubjects, setStudySubjects] = useState<StudySubject[]>([]);
@@ -79,7 +79,7 @@ export default function LibraryScreen({ onUpgrade }: { onUpgrade: (book?: { id: 
     setPreviewPages(result.previewPages);
   }
 
-  useEffect(() => { void run(loadStudySubjects); }, []);
+  useEffect(() => { if (initialTab === 'study') void run(loadStudySubjects); else if (initialTab === 'syllabus') void run(loadSyllabusSubjects); else void run(loadBooks); }, [initialTab]);
 
   function switchTab(next: LibraryTab) {
     setTab(next); setError('');
@@ -169,12 +169,12 @@ export default function LibraryScreen({ onUpgrade }: { onUpgrade: (book?: { id: 
   return <View style={{ flex: 1, backgroundColor: c.background }}>
     <Screen refresh={refreshCurrentTab} refreshing={busy}>
       <Eyebrow>THE LIBRARY</Eyebrow>
-      <Title subtitle="Study at your own pace, with everything close at hand.">Learn and revise.</Title>
-      <View style={s.tabs}>
+      <Title subtitle="Study at your own pace, with everything close at hand.">{standalone ? tab === 'study' ? 'Study Flow' : tab === 'ebooks' ? 'Sidekick Ebooks' : 'Subjects' : 'Learn and revise.'}</Title>
+      {!standalone && <View style={s.tabs}>
         {([['study', 'Study Flow'], ['syllabus', 'Syllabus'], ['ebooks', 'Sidekick']] as const).map(([key, label]) => (
           <Pressable key={key} accessibilityRole="tab" accessibilityState={{ selected: tab === key }} onPress={() => switchTab(key)} style={[s.tab, tab === key && s.tabActive]}><Text style={[s.tabText, tab === key && s.tabTextActive]}>{label}</Text></Pressable>
         ))}
-      </View>
+      </View>}
       {hasDetail && <Pressable accessibilityRole="button" onPress={goBack} style={s.inlineBack}><ArrowLeft color={c.cyan} size={17} /><Text style={s.inlineBackText}>Back</Text></Pressable>}
       <ErrorText message={error} />
       {busy && <Loading label="Opening library…" />}

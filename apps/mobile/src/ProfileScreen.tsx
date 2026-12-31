@@ -59,7 +59,7 @@ export default function ProfileScreen({ onLogout, onBuy }: { onLogout: () => voi
     ]);
   }
   return <Screen refresh={() => void load()} refreshing={busy}>
-    <Eyebrow>ACCOUNT</Eyebrow><Title subtitle="Your Saviours space, all together.">Profile.</Title><ErrorText message={error} />
+    <Eyebrow>ACCOUNT</Eyebrow><Title subtitle="Your Saviours space, all together.">Profile</Title><ErrorText message={error} />
     {busy && !profile ? <Loading /> : profile && <>
       <Card><View style={s.identity}><View style={s.avatar}><UserRound color={c.cyan} size={25} /></View><View style={{ flex: 1 }}><Text style={s.name}>{profile.name}</Text><Text style={s.email}>{profile.email}</Text></View></View><Divider />
         {editing ? <><TextInput value={name} onChangeText={setName} style={s.input} placeholder="Your name" placeholderTextColor={c.muted} /><View style={{ flexDirection: 'row', gap: 8 }}><Button label="Cancel" variant="secondary" onPress={() => { setEditing(false); setName(profile.name); }} style={{ flex: 1 }} /><Button label="Save" onPress={() => void save()} loading={busy} style={{ flex: 1 }} /></View></> : <Button label="Edit name" variant="secondary" onPress={() => setEditing(true)} />}

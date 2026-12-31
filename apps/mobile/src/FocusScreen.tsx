@@ -42,7 +42,7 @@ export default function FocusScreen({ onUpgrade }: { onUpgrade: () => void }) {
     } catch (reason) { const message = errorMessage(reason); setError(message); if (/upgrade|limit|preview|requires/i.test(message)) onUpgrade(); }
     finally { setBusy(false); }
   }
-  return <Screen><Eyebrow>FOCUS MODE</Eyebrow><Title subtitle="Make the next minutes count.">Find your flow.</Title><ErrorText message={error} />
+  return <Screen><Eyebrow>STUDY</Eyebrow><Title subtitle="Make the next minutes count.">Focus Mode</Title><ErrorText message={error} />
     {phase === 'setup' && <>
       <Card style={s.timerCard}><Timer color={c.cyan} size={31} /><Text style={s.clock}>{mode.minutes}:00</Text><Text style={s.timerHint}>minutes of focused work</Text></Card>
       <Text style={s.heading}>Choose your session</Text><View style={s.modeRow}>{MODES.map(item => <Pressable key={item.name} accessibilityRole="button" onPress={() => setMode(item)} style={[s.mode, item.name === mode.name && s.activeMode]}><Text style={[s.modeText, item.name === mode.name && { color: c.cyan }]}>{item.name}</Text><Text style={s.modeMins}>{item.minutes} min</Text></Pressable>)}</View>

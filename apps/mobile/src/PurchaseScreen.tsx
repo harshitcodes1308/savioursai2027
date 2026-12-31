@@ -22,16 +22,17 @@ async function post<T>(path: string, body: object): Promise<T> {
   throw new Error('Please sign in again.');
 }
 
-export default function PurchaseScreen({ onBack, onSuccess, book }: { onBack: () => void; onSuccess: () => void; book?: PurchaseBook | null }) {
+export default function PurchaseScreen({ onBack, onSuccess, book, selectedType }: { onBack: () => void; onSuccess: () => void; book?: PurchaseBook | null; selectedType?: 'PRO' | 'EBOOK_BUNDLE' }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const user = getCurrentUser();
-  const choices: Choice[] = [
+  const availableChoices: Choice[] = [
     { type: 'PRO', name: 'Saviours AI Pro', price: 99, detail: 'Full access to study tools and practice.' },
     { type: 'EBOOK_BUNDLE', name: 'Sidekick Bundle', price: 299, detail: 'Every Sidekick e-book, future books, and Pro.' },
     ...(book ? [{ type: 'EBOOK_SINGLE' as const, name: book.name, price: 49, detail: 'Own this Sidekick e-book.', ebookId: book.id }] : []),
   ];
+  const choices = selectedType ? availableChoices.filter(choice => choice.type === selectedType) : availableChoices;
 
   async function buy(choice: Choice) {
     if (busy) return;

@@ -38,8 +38,8 @@ function timeLabel(seconds: number) {
   return `${h ? `${h}:` : ''}${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
-export default function ExploreScreen({ onUpgrade }: { onUpgrade: () => void }) {
-  const [mode, setMode] = useState<Mode>('menu');
+export default function ExploreScreen({ onUpgrade, initialMode = 'menu', standalone = false }: { onUpgrade: () => void; initialMode?: Mode; standalone?: boolean }) {
+  const [mode, setMode] = useState<Mode>(initialMode);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [chrono, setChrono] = useState<Chrono | null>(null);
@@ -79,6 +79,7 @@ export default function ExploreScreen({ onUpgrade }: { onUpgrade: () => void }) 
     if (next === 'guess' && !guessSubjects.length) void run(async () => { const result = await request<{ subjects: GuessSubject[]; readingMinutes: number }>('guess'); setGuessSubjects(result.subjects); setReadingMinutes(result.readingMinutes); });
     if (next === 'videos' && !videos) void run(async () => setVideos(await request<VideoList>('videos')));
   }
+  useEffect(() => { if (initialMode !== 'menu') enter(initialMode); }, [initialMode]);
   function back() { if (mode === 'guess' && paper) { setPaper(null); setAnswerKey(null); setPhase('intro'); setSeconds(0); } else setMode('menu'); setError(''); }
   async function loadChrono(index: number) {
     await run(async () => { setChrono(await request<Chrono>(`chrono?index=${index}`)); setChoice(null); setCorrect(null); });
@@ -104,9 +105,9 @@ export default function ExploreScreen({ onUpgrade }: { onUpgrade: () => void }) 
   }
 
   return <Screen>
-    <Eyebrow>EXPLORE MORE</Eyebrow>
-    <Title subtitle="Useful tools for learning, revision, and exam practice.">Keep curiosity going.</Title>
-    {mode !== 'menu' && <Pressable accessibilityRole="button" onPress={back} style={s.back}><ArrowLeft color={c.cyan} size={18} /><Text style={s.backText}>{paper ? 'Subjects' : 'Explore'}</Text></Pressable>}
+    <Eyebrow>STUDY & PRACTICE</Eyebrow>
+    <Title subtitle="Useful tools for learning, revision, and exam practice.">{standalone ? mode === 'chrono' ? 'ChronoScroll' : mode === 'guess' ? 'Guess Papers' : mode === 'videos' ? 'Video Lectures' : 'Explore' : 'Keep curiosity going.'}</Title>
+    {mode !== 'menu' && (!standalone || (mode === 'guess' && !!paper)) && <Pressable accessibilityRole="button" onPress={back} style={s.back}><ArrowLeft color={c.cyan} size={18} /><Text style={s.backText}>{paper ? 'Subjects' : 'Explore'}</Text></Pressable>}
     <ErrorText message={error} />
     {busy && <Loading />}
     {mode === 'menu' && <Card>

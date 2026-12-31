@@ -3,8 +3,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { BackHandler, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { BookOpen, CalendarDays, Compass, Crosshair, House, Route, Sparkles, Timer, UserRound } from 'lucide-react-native';
-import { refreshSession, type MobileUser } from './src/auth';
+import { ArrowRight, House, Menu } from 'lucide-react-native';
+import { getCurrentUser, refreshSession, type MobileUser } from './src/auth';
 import { colors as c } from './src/theme';
 import AuthScreen from './src/AuthScreen';
 import OnboardingScreen from './src/OnboardingScreen';
@@ -18,18 +18,9 @@ import ProfileScreen from './src/ProfileScreen';
 import MasteryScreen from './src/MasteryScreen';
 import RoadmapScreen from './src/RoadmapScreen';
 import PurchaseScreen, { type PurchaseBook } from './src/PurchaseScreen';
+import FeatureDrawer, { featureLabels, type Feature } from './src/FeatureDrawer';
+import PoliciesScreen from './src/PoliciesScreen';
 
-type Tab = 'today' | 'practice' | 'mastery' | 'library' | 'explore' | 'roadmap' | 'focus' | 'profile';
-const tabs = [
-  { key: 'today', label: 'Today', icon: House },
-  { key: 'practice', label: 'Practice', icon: Crosshair },
-  { key: 'mastery', label: 'Mastery', icon: Sparkles },
-  { key: 'library', label: 'Library', icon: BookOpen },
-  { key: 'explore', label: 'Explore', icon: Compass },
-  { key: 'roadmap', label: 'Roadmap', icon: Route },
-  { key: 'focus', label: 'Focus', icon: Timer },
-  { key: 'profile', label: 'Profile', icon: UserRound },
-] as const;
 const slides = [
   { eyebrow: 'ONE PLACE TO PREPARE', title: 'Boards feel easier with a plan.', body: 'Know what to study today, practise what matters, and see your progress in one calm space.' },
   { eyebrow: 'PRACTISE WITH PURPOSE', title: 'Go from chapter to confidence.', body: 'Build custom tests from ICSE question banks and see how you improve.' },
@@ -41,8 +32,8 @@ export default function App() {
   const [seenIntro, setSeenIntro] = useState(false);
   const [introStep, setIntroStep] = useState(0);
   const [user, setUser] = useState<MobileUser | null>(null);
-  const [tab, setTab] = useState<Tab>('today');
-  const [plannerOpen, setPlannerOpen] = useState(false);
+  const [feature, setFeature] = useState<Feature>('dashboard');
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [purchaseOpen, setPurchaseOpen] = useState(false);
   const [purchaseBook, setPurchaseBook] = useState<PurchaseBook | null>(null);
   const [purchaseVersion, setPurchaseVersion] = useState(0);
@@ -56,17 +47,40 @@ export default function App() {
   }, []);
   useEffect(() => {
     const handler = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (drawerOpen) { setDrawerOpen(false); return true; }
       if (purchaseOpen) { setPurchaseOpen(false); return true; }
-      if (plannerOpen) { setPlannerOpen(false); return true; }
-      if (tab !== 'today') { setTab('today'); return true; }
+      if (feature !== 'dashboard') { setFeature('dashboard'); return true; }
       return false;
     });
     return () => handler.remove();
-  }, [plannerOpen, purchaseOpen, tab]);
+  }, [drawerOpen, purchaseOpen, feature]);
 
   function completeIntro() { void AsyncStorage.setItem('saviours.intro.v1', '1'); setSeenIntro(true); }
-  function showUpgrade(book?: PurchaseBook) { setPlannerOpen(false); setPurchaseBook(book || null); setPurchaseOpen(true); }
-  function purchaseComplete() { setPurchaseOpen(false); setPurchaseBook(null); setPurchaseVersion(value => value + 1); }
+  function showUpgrade(book?: PurchaseBook) { setDrawerOpen(false); setPurchaseBook(book || null); setPurchaseOpen(true); }
+  function purchaseComplete() { setPurchaseOpen(false); setPurchaseBook(null); setPurchaseVersion(value => value + 1); setUser(getCurrentUser()); }
+  function navigate(next: Feature) { setFeature(next); setDrawerOpen(false); }
+
+  function renderFeature() {
+    switch (feature) {
+      case 'dashboard': return <TodayScreen onNavigate={navigate} />;
+      case 'smartPlanner': return <PlannerScreen onBack={() => navigate('dashboard')} />;
+      case 'customiseTest': return <PracticeScreen onUpgrade={showUpgrade} />;
+      case 'competencyTest': return <MasteryScreen standalone initialTab="competency" onUpgrade={showUpgrade} />;
+      case 'numericalMastery': return <MasteryScreen standalone initialTab="numericals" onUpgrade={showUpgrade} />;
+      case 'flipTheQuestion': return <MasteryScreen standalone initialTab="flip" onUpgrade={showUpgrade} />;
+      case 'studyFlow': return <LibraryScreen standalone key={`${feature}:${purchaseVersion}`} initialTab="study" onUpgrade={showUpgrade} />;
+      case 'sidekickEbooks': return <LibraryScreen standalone key={`${feature}:${purchaseVersion}`} initialTab="ebooks" onUpgrade={showUpgrade} />;
+      case 'videoLectures': return <ExploreScreen standalone initialMode="videos" onUpgrade={showUpgrade} />;
+      case 'chronoScroll': return <ExploreScreen standalone initialMode="chrono" onUpgrade={showUpgrade} />;
+      case 'guessPapers': return <ExploreScreen standalone initialMode="guess" onUpgrade={showUpgrade} />;
+      case 'monthlyMission': return <RoadmapScreen standalone initialSection="mission" onUpgrade={showUpgrade} />;
+      case 'preboard60': return <RoadmapScreen standalone initialSection="preboard" onUpgrade={showUpgrade} />;
+      case 'preboardReady': return <RoadmapScreen standalone initialSection="ready" onUpgrade={showUpgrade} />;
+      case 'focusMode': return null;
+      case 'profile': return <ProfileScreen key={purchaseVersion} onBuy={() => showUpgrade()} onLogout={() => { setUser(null); navigate('dashboard'); }} />;
+      case 'policies': return <PoliciesScreen />;
+    }
+  }
 
   return <SafeAreaProvider><SafeAreaView style={s.safe} edges={['top', 'bottom']}><StatusBar style="light" />
     {booting ? <View style={s.splash}><Image source={require('./assets/android-icon-foreground.png')} style={s.splashLogo} /><Text style={s.splashText}>SAVIOURS AI</Text></View>
@@ -76,26 +90,22 @@ export default function App() {
         <View style={s.introRow}><Text style={s.eyebrow}>{slides[introStep].eyebrow}</Text><Text style={s.marker}>0{introStep + 1} / 03</Text></View>
         <Text style={s.introTitle}>{slides[introStep].title}</Text><Text style={s.introBody}>{slides[introStep].body}</Text>
         <View style={s.progress}>{slides.map((_, index) => <View key={index} style={[s.segment, index <= introStep && s.segmentActive]} />)}</View>
-        <Pressable accessibilityRole="button" style={s.introButton} onPress={() => introStep < slides.length - 1 ? setIntroStep(introStep + 1) : completeIntro()}><Text style={s.introButtonText}>{introStep < slides.length - 1 ? 'Continue' : 'Get started'}</Text><Text style={s.introButtonText}>→</Text></Pressable>
+        <Pressable accessibilityRole="button" style={s.introButton} onPress={() => introStep < slides.length - 1 ? setIntroStep(introStep + 1) : completeIntro()}><Text style={s.introButtonText}>{introStep < slides.length - 1 ? 'Continue' : 'Get started'}</Text><ArrowRight color={c.background} size={20} /></Pressable>
         {introStep > 0 && <Pressable accessibilityRole="button" onPress={() => setIntroStep(introStep - 1)} style={s.back}><Text style={s.backText}>Back</Text></Pressable>}
       </ScrollView>
       : !user ? <AuthScreen onSuccess={setUser} />
       : !user.onboardingComplete ? <OnboardingScreen user={user} onComplete={setUser} onLogout={() => setUser(null)} />
       : <View style={{ flex: 1 }}>
-        <View style={s.appHeader}><View style={s.headerBrand}><Image source={require('./assets/android-icon-foreground.png')} style={s.headerLogo} /><Text style={s.headerName}>SAVIOURS AI</Text></View>{tab === 'today' && !purchaseOpen && <Pressable accessibilityRole="button" onPress={() => setPlannerOpen(!plannerOpen)} style={s.plannerAction}><CalendarDays color={c.cyan} size={17} /><Text style={s.plannerText}>{plannerOpen ? 'Today' : 'Planner'}</Text></Pressable>}</View>
-        <View style={{ flex: 1 }}>
-          {purchaseOpen ? <PurchaseScreen book={purchaseBook} onBack={() => setPurchaseOpen(false)} onSuccess={purchaseComplete} /> : plannerOpen ? <PlannerScreen onBack={() => setPlannerOpen(false)} /> : <>
-            <View style={[s.tabPage, tab !== 'today' && s.hidden]}><TodayScreen onNavigate={setTab} /></View>
-            <View style={[s.tabPage, tab !== 'practice' && s.hidden]}><PracticeScreen onUpgrade={showUpgrade} /></View>
-            <View style={[s.tabPage, tab !== 'mastery' && s.hidden]}><MasteryScreen onUpgrade={showUpgrade} /></View>
-            <View style={[s.tabPage, tab !== 'library' && s.hidden]}><LibraryScreen key={purchaseVersion} onUpgrade={showUpgrade} /></View>
-            <View style={[s.tabPage, tab !== 'explore' && s.hidden]}><ExploreScreen onUpgrade={showUpgrade} /></View>
-            <View style={[s.tabPage, tab !== 'roadmap' && s.hidden]}><RoadmapScreen onUpgrade={showUpgrade} /></View>
-            <View style={[s.tabPage, tab !== 'focus' && s.hidden]}><FocusScreen onUpgrade={showUpgrade} /></View>
-            <View style={[s.tabPage, tab !== 'profile' && s.hidden]}><ProfileScreen key={purchaseVersion} onBuy={() => showUpgrade()} onLogout={() => { setUser(null); setTab('today'); }} /></View>
-          </>}
+        <View style={s.appHeader}>
+          {!purchaseOpen ? <Pressable accessibilityRole="button" accessibilityLabel="Open features menu" onPress={() => setDrawerOpen(true)} style={s.menuButton}><Menu color={c.cyan} size={21} /><Text style={s.menuText}>Menu</Text></Pressable> : <View style={s.menuButton} />}
+          <Text style={s.headerTitle} numberOfLines={1}>{purchaseOpen ? 'Saviours AI' : featureLabels[feature]}</Text>
+          {!purchaseOpen && feature !== 'dashboard' ? <Pressable accessibilityRole="button" accessibilityLabel="Dashboard" onPress={() => navigate('dashboard')} style={s.homeButton}><House color={c.secondary} size={19} /></Pressable> : <View style={s.homeButton} />}
         </View>
-        {!purchaseOpen && <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.tabBar} contentContainerStyle={s.tabBarContent}>{tabs.map(item => { const Icon = item.icon; return <Pressable key={item.key} accessibilityRole="tab" accessibilityState={{ selected: tab === item.key }} onPress={() => { setPlannerOpen(false); setTab(item.key); }} style={s.tabItem}><Icon color={tab === item.key ? c.cyan : c.muted} size={20} strokeWidth={tab === item.key ? 2.5 : 1.8} /><Text style={[s.tabLabel, tab === item.key && s.tabSelected]}>{item.label}</Text></Pressable>; })}</ScrollView>}
+        <View style={{ flex: 1 }}>{purchaseOpen ? <PurchaseScreen book={purchaseBook} onBack={() => setPurchaseOpen(false)} onSuccess={purchaseComplete} /> : <>
+          <View style={{ flex: 1, display: feature === 'focusMode' ? 'none' : 'flex' }} key={feature}>{renderFeature()}</View>
+          <View style={{ flex: 1, display: feature === 'focusMode' ? 'flex' : 'none' }}><FocusScreen onUpgrade={showUpgrade} /></View>
+        </>}</View>
+        {drawerOpen && !purchaseOpen && <FeatureDrawer selected={feature} paid={user.planType === 'PRO' || user.planType === 'BUNDLE'} userName={user.name} userEmail={user.email} onClose={() => setDrawerOpen(false)} onSelect={navigate} onUpgrade={() => showUpgrade()} />}
       </View>}
   </SafeAreaView></SafeAreaProvider>;
 }
@@ -112,11 +122,8 @@ const s = StyleSheet.create({
   progress: { flexDirection: 'row', gap: 8, marginTop: 43, marginBottom: 20 }, segment: { flex: 1, height: 4, borderRadius: 4, backgroundColor: c.border }, segmentActive: { backgroundColor: c.cyan },
   introButton: { minHeight: 54, backgroundColor: c.cyan, borderRadius: 13, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20 },
   introButtonText: { color: c.background, fontSize: 16, fontWeight: '800' }, back: { alignItems: 'center', padding: 16 }, backText: { color: c.secondary, fontSize: 14 },
-  appHeader: { minHeight: 58, borderBottomColor: c.border, borderBottomWidth: 1, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20 },
-  headerBrand: { flexDirection: 'row', alignItems: 'center', gap: 7 }, headerLogo: { width: 31, height: 31 }, headerName: { color: c.text, fontSize: 12, fontWeight: '800', letterSpacing: 1.8 },
-  plannerAction: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8, paddingHorizontal: 10, borderWidth: 1, borderColor: c.border, borderRadius: 11 }, plannerText: { color: c.cyan, fontSize: 12, fontWeight: '700' },
-  tabPage: { flex: 1 }, hidden: { display: 'none' },
-  tabBar: { flexGrow: 0, borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.surface },
-  tabBarContent: { alignItems: 'center', paddingHorizontal: 4 },
-  tabItem: { width: 72, alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: 62 }, tabLabel: { color: c.muted, fontSize: 10, fontWeight: '700' }, tabSelected: { color: c.cyan },
+  appHeader: { minHeight: 58, borderBottomColor: c.border, borderBottomWidth: 1, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 15 },
+  menuButton: { width: 72, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 5 }, menuText: { color: c.cyan, fontSize: 12, fontWeight: '800' },
+  headerTitle: { flex: 1, textAlign: 'center', color: c.text, fontSize: 14, fontWeight: '800' },
+  homeButton: { width: 72, minHeight: 44, alignItems: 'flex-end', justifyContent: 'center', paddingRight: 5 },
 });

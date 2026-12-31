@@ -111,7 +111,7 @@ export default function PlannerScreen({ onBack }: { onBack: () => void }) {
   return <Screen refresh={() => void load()} refreshing={loading}>
     <Pressable accessibilityRole="button" accessibilityLabel="Back to Today" onPress={onBack} style={s.back}><ArrowLeft color={c.cyan} size={20} /><Text style={s.backText}>Today</Text></Pressable>
     <Eyebrow>SMART PLANNER</Eyebrow>
-    <Title subtitle="Turn your chapters into a practical daily plan.">Make a study plan.</Title>
+    <Title subtitle="Turn your chapters into a practical daily plan.">Smart Planner</Title>
     <ErrorText message={error} />
     {loading ? <Loading label="Loading your planner…" /> : <>
       <Card style={s.summary}><View style={s.summaryTop}><CalendarDays color={c.cyan} size={21} /><Text style={s.summaryLabel}>YOUR SAVED PLAN</Text></View><Text style={s.summaryValue}>{done}<Text style={s.summaryTotal}> / {plans.length}</Text></Text><Body>tasks completed</Body></Card>

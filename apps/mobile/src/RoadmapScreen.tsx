@@ -35,8 +35,8 @@ async function request<T>(path: string, options?: { method: 'POST'; body: object
   throw new Error('Please sign in again.');
 }
 
-export default function RoadmapScreen({ onUpgrade }: { onUpgrade: () => void }) {
-  const [section, setSection] = useState<Section>('mission');
+export default function RoadmapScreen({ onUpgrade, initialSection = 'mission', standalone = false }: { onUpgrade: () => void; initialSection?: Section; standalone?: boolean }) {
+  const [section, setSection] = useState<Section>(initialSection);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [months, setMonths] = useState<Month[]>([]);
@@ -62,7 +62,7 @@ export default function RoadmapScreen({ onUpgrade }: { onUpgrade: () => void }) 
 
   async function run(task: () => Promise<void>) { setBusy(true); setError(''); try { await task(); } catch (reason) { setError(errorMessage(reason)); } finally { setBusy(false); } }
   const storageKey = `saviours.mission.mobile.${getCurrentUser()?.id || 'unknown'}`;
-  useEffect(() => { void run(async () => { const data = await request<{ months: Month[]; currentMonth: number }>('?kind=mission'); setMonths(data.months); setMonthIndex(data.currentMonth); const saved = await AsyncStorage.getItem(storageKey); setChecked(saved ? JSON.parse(saved) : {}); }); }, []);
+  useEffect(() => { if (initialSection === 'mission') void run(async () => { const data = await request<{ months: Month[]; currentMonth: number }>('?kind=mission'); setMonths(data.months); setMonthIndex(data.currentMonth); const saved = await AsyncStorage.getItem(storageKey); setChecked(saved ? JSON.parse(saved) : {}); }); else void switchSection(initialSection); }, [initialSection]);
   async function switchSection(next: Section) {
     setSection(next); setError('');
     if (next === 'preboard') await run(async () => {
@@ -129,8 +129,8 @@ export default function RoadmapScreen({ onUpgrade }: { onUpgrade: () => void }) 
   const missionKeys = month?.weeks.flatMap(week => [...week.tasks.map(task => `${monthIndex}:${week.id}:${task.id}`), ...week.addons.map((_, index) => `${monthIndex}:${week.id}:a${index}`)]) || [];
   const missionDone = missionKeys.filter(key => checked[key]).length;
   return <Screen>
-    <Eyebrow>YOUR JOURNEY</Eyebrow><Title subtitle="Plan, prepare, and look back at what you’ve done.">Roadmap.</Title>
-    <View style={s.tabs}>{([['mission', 'Mission'], ['preboard', '60 days'], ['ready', 'Ready?'], ['activity', 'Activity']] as const).map(([key, label]) => <Pressable key={key} accessibilityRole="tab" accessibilityState={{ selected: section === key }} onPress={() => void switchSection(key)} style={[s.tab, section === key && s.tabActive]}><Text style={[s.tabText, section === key && { color: c.cyan }]}>{label}</Text></Pressable>)}</View>
+    <Eyebrow>YOUR JOURNEY</Eyebrow><Title subtitle="Plan, prepare, and look back at what you’ve done.">{standalone ? section === 'mission' ? 'Monthly Mission' : section === 'preboard' ? 'Pre-Board 60' : section === 'ready' ? 'Pre-Board Ready?' : 'Activity' : 'Roadmap.'}</Title>
+    {!standalone && <View style={s.tabs}>{([['mission', 'Mission'], ['preboard', '60 days'], ['ready', 'Ready?'], ['activity', 'Activity']] as const).map(([key, label]) => <Pressable key={key} accessibilityRole="tab" accessibilityState={{ selected: section === key }} onPress={() => void switchSection(key)} style={[s.tab, section === key && s.tabActive]}><Text style={[s.tabText, section === key && { color: c.cyan }]}>{label}</Text></Pressable>)}</View>}
     <ErrorText message={error} />{busy && <Loading />}
     {section === 'mission' && month && <>
       <View style={s.monthNav}><Pressable accessibilityRole="button" onPress={() => setMonthIndex(Math.max(0, monthIndex - 1))} disabled={monthIndex === 0}><ChevronLeft size={23} color={monthIndex === 0 ? c.muted : c.cyan} /></Pressable><Text style={s.monthName}>{month.month}</Text><Pressable accessibilityRole="button" onPress={() => setMonthIndex(Math.min(months.length - 1, monthIndex + 1))} disabled={monthIndex === months.length - 1}><ChevronRight size={23} color={monthIndex === months.length - 1 ? c.muted : c.cyan} /></Pressable></View>

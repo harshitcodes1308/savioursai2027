@@ -5,7 +5,7 @@ export function AndroidDownloadBanner() {
   return (
     <a className={styles.banner} href="#android-app">
       <span className={styles.bannerBadge}>ANDROID EARLY ACCESS</span>
-      <span className={styles.bannerText}>Saviours AI is coming to your phone.</span>
+      <span className={styles.bannerText}>{ANDROID_PREVIEW.url ? "Saviours AI is ready for your phone." : "Saviours AI is coming to your phone."}</span>
       <span className={styles.bannerAction}>{ANDROID_PREVIEW.url ? "Get the APK" : "See the preview"} ↗</span>
     </a>
   );

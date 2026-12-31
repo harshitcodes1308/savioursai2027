@@ -13,6 +13,7 @@ import { flipRouter } from "./flip";
 import { creatorRouter } from "./creator";
 import { preBoard90Router } from "./preBoard90";
 import { previewRouter } from "./preview";
+import { mobilePracticeRouter } from "./mobilePractice";
 
 export const appRouter = createTRPCRouter({
     auth: authRouter,
@@ -29,6 +30,7 @@ export const appRouter = createTRPCRouter({
     creator: creatorRouter,
     preBoard90: preBoard90Router,
     preview: previewRouter,
+    mobilePractice: mobilePracticeRouter,
 });
 
 export type AppRouter = typeof appRouter;

@@ -13,6 +13,7 @@ import Testimonials from "@/components/landing/Testimonials";
 import Pricing from "@/components/landing/Pricing";
 import FinalCTA from "@/components/landing/FinalCTA";
 import Footer from "@/components/landing/Footer";
+import AndroidDownload, { AndroidDownloadBanner } from "@/components/landing/AndroidDownload";
 
 const MARQUEE_SUBJECTS = [
   { label: "Mathematics", color: "#3B82F6" },
@@ -33,7 +34,9 @@ export default function LandingPage() {
       <main style={{ background: "var(--bg-base)", position: "relative", overflowX: "hidden" }}>
         <Nav />
         <Hero />
+        <AndroidDownloadBanner />
         <FeaturesGrid />
+        <AndroidDownload />
         <TractionStats />
         <Marquee items={MARQUEE_SUBJECTS} reverse />
         <ProductPreview />

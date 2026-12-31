@@ -1,0 +1,36 @@
+{
+  "expo": {
+    "name": "Saviours AI",
+    "slug": "saviours-ai",
+    "scheme": "savioursai",
+    "version": "0.1.0",
+    "platforms": [
+      "android"
+    ],
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0D0D1A",
+    "android": {
+      "package": "com.savioursai.app",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#0D0D1A",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png"
+      }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "a0d04884-0b4e-418e-b2f5-ce1b342cfd55"
+      }
+    },
+    "owner": "harshitcodes1308",
+    "plugins": [
+      "expo-secure-store",
+      "@config-plugins/react-native-pdf",
+      "@config-plugins/react-native-blob-util",
+      "expo-web-browser"
+    ]
+  }
+}

@@ -1,18 +1,18 @@
 import { NextResponse } from "next/server";
-import { getCurrentUser } from "@/lib/auth";
+import { getRequestSession } from "@/lib/mobile-auth";
 import { prisma } from "@/lib/prisma";
 import { EBOOK_PREVIEW_PAGES, isEbookId, ownsEbook } from "@/lib/ebook-access";
 import { getEbookUrl } from "@/lib/ebook-storage";
 
 // Returns a short-lived link to the full ebook for owners, or to the
 // 5-page preview for everyone else who is signed in.
-export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!isEbookId(id)) {
     return NextResponse.json({ error: "Unknown ebook" }, { status: 404 });
   }
 
-  const session = await getCurrentUser();
+  const session = (await getRequestSession(req))?.user;
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -23,7 +23,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const owned = ownsEbook(user, id);
 
   try {
-    const url = await getEbookUrl(id, owned ? "full" : "preview");
+    const url = new URL(await getEbookUrl(id, owned ? "full" : "preview"), req.url).toString();
     return NextResponse.json(
       { mode: owned ? "full" : "preview", url, previewPages: EBOOK_PREVIEW_PAGES },
       { headers: { "Cache-Control": "no-store" } },

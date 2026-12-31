@@ -1,0 +1,10 @@
+# The Android project is independent of the Next.js app. EAS runs from
+# apps/mobile but reads this file from the Git repository root.
+/*
+!/apps
+/apps/*
+!/apps/mobile
+/apps/mobile/node_modules
+/apps/mobile/.expo
+/apps/mobile/.env*
+/apps/mobile/*.tsbuildinfo

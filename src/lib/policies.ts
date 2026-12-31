@@ -91,7 +91,7 @@ We keep your information only for as long as needed:
 - To resolve disputes
 - To enforce our terms
 
-You may request account deletion at any time by contacting us.
+You may delete your account in the Android app under Profile, or request deletion at https://saviours.pro/delete-account.
 
 7. Children’s Privacy
 

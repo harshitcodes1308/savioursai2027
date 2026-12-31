@@ -3,12 +3,27 @@ import { prisma } from "@/lib/prisma";
 import { createToken, setSessionCookie } from "@/lib/auth";
 import type { SessionUser } from "@/lib/auth";
 import { getReferrerId } from "@/lib/referrals";
+import { createMobileGoogleTicket } from "@/lib/mobile-auth";
 
 export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const code = searchParams.get("code");
     const error = searchParams.get("error");
     const state = searchParams.get("state");
+    const mobileState = request.cookies.get("oauth-mobile-state")?.value;
+    const mobileChallenge = request.cookies.get("oauth-mobile-challenge")?.value;
+    const mobileFlow = Boolean(state && mobileState === state && mobileChallenge);
+
+    function mobileRedirect(result: { ticket?: string; error?: string }) {
+        const url = new URL("savioursai://auth/google");
+        if (result.ticket) url.searchParams.set("ticket", result.ticket);
+        if (result.error) url.searchParams.set("error", result.error);
+        const headers = new Headers({ Location: url.toString(), "Cache-Control": "no-store" });
+        for (const name of ["oauth-mobile-state", "oauth-mobile-challenge", "oauth-mobile-referral"]) {
+            headers.append("Set-Cookie", `${name}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax`);
+        }
+        return new NextResponse(null, { status: 302, headers });
+    }
     // Must match the baseUrl used in /api/auth/google so the token-exchange
     // redirect_uri and post-auth redirects stay on the same host.
     const forwardedProto = request.headers.get("x-forwarded-proto");
@@ -18,12 +33,14 @@ export async function GET(request: NextRequest) {
         : process.env.NEXTAUTH_URL || "http://localhost:3000";
 
     if (error || !code) {
+        if (mobileFlow) return mobileRedirect({ error: "google_auth_failed" });
         return NextResponse.redirect(`${baseUrl}/login?error=google_auth_failed`);
     }
 
     // Verify CSRF state token against the cookie we set on the outbound leg.
     const storedState = request.cookies.get("oauth-state")?.value;
-    if (!state || !storedState || state !== storedState) {
+    if (!state || (!mobileFlow && (!storedState || state !== storedState))) {
+        if (mobileState && state === mobileState) return mobileRedirect({ error: "csrf_validation_failed" });
         return NextResponse.redirect(`${baseUrl}/login?error=csrf_validation_failed`);
     }
 
@@ -45,6 +62,7 @@ export async function GET(request: NextRequest) {
 
         if (!tokenData.access_token) {
             console.error("Google token exchange failed:", tokenData);
+            if (mobileFlow) return mobileRedirect({ error: "google_token_failed" });
             return NextResponse.redirect(`${baseUrl}/login?error=google_token_failed`);
         }
 
@@ -55,7 +73,8 @@ export async function GET(request: NextRequest) {
 
         const profile = await profileRes.json();
 
-        if (!profile.email) {
+        if (!profileRes.ok || !profile.email || profile.verified_email !== true) {
+            if (mobileFlow) return mobileRedirect({ error: "google_no_email" });
             return NextResponse.redirect(`${baseUrl}/login?error=google_no_email`);
         }
 
@@ -69,7 +88,7 @@ export async function GET(request: NextRequest) {
 
         if (!user) {
             // New user — create account
-            const referredById = await getReferrerId(request.cookies.get("oauth-referral")?.value);
+            const referredById = await getReferrerId(request.cookies.get(mobileFlow ? "oauth-mobile-referral" : "oauth-referral")?.value);
             user = await prisma.user.create({
                 data: {
                     email: profile.email.toLowerCase(),
@@ -100,6 +119,12 @@ export async function GET(request: NextRequest) {
                     },
                 });
             }
+        }
+
+        if (mobileFlow) {
+            const ticket = await createMobileGoogleTicket(user.id, mobileChallenge!);
+            if (!ticket) return mobileRedirect({ error: "google_account_unavailable" });
+            return mobileRedirect({ ticket });
         }
 
         // Determine isPaid status (with legacy grandfathering)
@@ -138,6 +163,7 @@ export async function GET(request: NextRequest) {
         });
     } catch (err) {
         console.error("Google auth callback error:", err);
+        if (mobileFlow) return mobileRedirect({ error: "google_auth_error" });
         return NextResponse.redirect(`${baseUrl}/login?error=google_auth_error`);
     }
 }

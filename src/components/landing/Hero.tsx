@@ -5,6 +5,7 @@ import { gsap, prefersReducedMotion } from "./useScrollReveal";
 import MagneticButton from "./MagneticButton";
 import PixelCanvas from "./PixelCanvas";
 import GooeyWordReveal from "./GooeyWordReveal";
+import { ANDROID_PREVIEW } from "@/lib/android-release";
 
 const META = [
   { label: "Built for", value: "ICSE Class X" },
@@ -13,6 +14,7 @@ const META = [
 ];
 
 export default function Hero() {
+  const androidPlayUrl = process.env.NEXT_PUBLIC_ANDROID_PLAY_URL?.trim();
   const sectionRef = useRef<HTMLElement>(null);
   const brandMarkRef = useRef<HTMLImageElement>(null);
   const headlineRef = useRef<HTMLHeadingElement>(null);
@@ -227,6 +229,15 @@ export default function Hero() {
           >
             See what&apos;s inside ↓
           </MagneticButton>
+          {(androidPlayUrl || ANDROID_PREVIEW.url) && (
+            <a
+              href={androidPlayUrl || ANDROID_PREVIEW.url}
+              className="btn-ghost"
+              style={{ fontSize: 15, padding: "15px 26px", textDecoration: "none", display: "inline-flex", alignItems: "center" }}
+            >
+              {androidPlayUrl ? "Get Android app ↗" : "Download Android APK ↓"}
+            </a>
+          )}
         </div>
       </div>
 

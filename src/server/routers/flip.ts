@@ -2,9 +2,24 @@ import { z } from "zod";
 import { createTRPCRouter, featurePreviewProcedure } from "@/server/trpc";
 import { openai } from "@/lib/ai";
 import { checkAiRateLimit } from "@/lib/rate-limit";
+import { createHash } from "node:crypto";
+import { TRPCError } from "@trpc/server";
+import type { PrismaClient } from "@prisma/client";
 
 const protectedProcedure = featurePreviewProcedure("flip-the-question");
 const previewUseProcedure = featurePreviewProcedure("flip-the-question", { consume: true });
+
+function challengeHash(challenge: string) {
+  return createHash("sha256").update(challenge).digest("hex");
+}
+
+async function requireOwnChallenge(prisma: PrismaClient, userId: string, challenge: string) {
+  const generated = await prisma.aiUsageLog.findFirst({
+    where: { userId, feature: "FLIP_THE_QUESTION", metadata: { path: ["challengeHash"], equals: challengeHash(challenge) } },
+    select: { id: true },
+  });
+  if (!generated) throw new TRPCError({ code: "BAD_REQUEST", message: "Start a new challenge first." });
+}
 
 // =============================================
 // SYSTEM PROMPT — Flip the Question Engine v2
@@ -317,7 +332,7 @@ export const flipRouter = createTRPCRouter({
    * Generate a new challenge
    */
   generateChallenge: previewUseProcedure
-    .input(z.object({ lastTopic: z.string().optional() }))
+    .input(z.object({ lastTopic: z.string().max(100).optional() }))
     .mutation(async ({ input, ctx }) => {
       await checkAiRateLimit(ctx.user.id);
 
@@ -345,7 +360,7 @@ export const flipRouter = createTRPCRouter({
           feature: "FLIP_THE_QUESTION",
           tokens: Math.ceil(challenge.length / 4),
           cost: 0,
-          metadata: { action: "generate", streak },
+          metadata: { action: "generate", streak, challengeHash: challengeHash(challenge) },
         },
       });
 
@@ -358,12 +373,13 @@ export const flipRouter = createTRPCRouter({
   evaluateSubmission: protectedProcedure
     .input(
       z.object({
-        challengeText: z.string(),
-        studentCode: z.string().min(1),
-        hintsUsed: z.number().default(0),
+        challengeText: z.string().min(1).max(6000),
+        studentCode: z.string().min(1).max(12000),
+        hintsUsed: z.number().int().min(0).max(3).default(0),
       })
     )
     .mutation(async ({ input, ctx }) => {
+      await requireOwnChallenge(ctx.prisma, ctx.user.id, input.challengeText);
       await checkAiRateLimit(ctx.user.id);
 
       const prompt = buildEvaluatePrompt(input.challengeText, input.studentCode, input.hintsUsed);
@@ -428,11 +444,13 @@ export const flipRouter = createTRPCRouter({
   getHint: protectedProcedure
     .input(
       z.object({
-        challengeText: z.string(),
-        hintLevel: z.number().min(1).max(4),
+        challengeText: z.string().min(1).max(6000),
+        hintLevel: z.number().int().min(1).max(4),
       })
     )
     .mutation(async ({ input, ctx }) => {
+      await requireOwnChallenge(ctx.prisma, ctx.user.id, input.challengeText);
+      await checkAiRateLimit(ctx.user.id);
       const prompt = buildHintPrompt(input.challengeText, input.hintLevel);
 
       const completion = await openai.chat.completions.create({
@@ -449,8 +467,10 @@ export const flipRouter = createTRPCRouter({
    * Give up on the current challenge
    */
   giveUp: protectedProcedure
-    .input(z.object({ challengeText: z.string() }))
+    .input(z.object({ challengeText: z.string().min(1).max(6000) }))
     .mutation(async ({ input, ctx }) => {
+      await requireOwnChallenge(ctx.prisma, ctx.user.id, input.challengeText);
+      await checkAiRateLimit(ctx.user.id);
       const prompt = buildGiveUpPrompt(input.challengeText);
 
       const completion = await openai.chat.completions.create({

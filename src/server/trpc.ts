@@ -4,15 +4,19 @@ import superjson from "superjson";
 import { ZodError } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
+import { getRequestSession } from "@/lib/mobile-auth";
 import { type UserRole } from "@prisma/client";
 import { findDangerousInput } from "@/lib/sanitize";
 import { FEATURE_PREVIEWS, FEATURE_PREVIEW_LIMIT_MESSAGE, type FeaturePreviewId } from "@/lib/feature-preview";
+import { hasPaidAccess } from "@/lib/paid-access";
 
 /**
  * Create tRPC context
  */
 export async function createTRPCContext(opts?: FetchCreateContextFnOptions) {
-    const session = await getSession();
+    // A presented bearer credential must stand on its own. Never silently
+    // fall back to a browser cookie when an invalid bearer token is supplied.
+    const session = opts?.req ? await getRequestSession(opts.req) : await getSession();
 
     return {
         prisma,
@@ -96,24 +100,6 @@ export const protectedProcedure = t.procedure
 /**
  * Paid procedure — requires active subscription (checks DB, not stale JWT)
  */
-const CUTOFF_DATE = new Date("2026-01-29T00:00:00+05:30");
-
-function hasPaidAccess(user: {
-    isPaid: boolean;
-    planType: string;
-    subscriptionStatus: string;
-    subscriptionExpiry: Date | null;
-    createdAt: Date;
-}) {
-    const isGrandfathered = user.createdAt < CUTOFF_DATE;
-    const hasActiveSub =
-        (user.planType === "PRO" || user.planType === "BUNDLE") &&
-        user.subscriptionStatus === "ACTIVE";
-    const isExpired = user.subscriptionExpiry !== null && user.subscriptionExpiry < new Date();
-
-    return isGrandfathered || user.isPaid || (hasActiveSub && !isExpired);
-}
-
 export const paidProcedure = protectedProcedure.use(async ({ ctx, next }) => {
     const freshUser = await ctx.prisma.user.findUnique({
         where: { id: ctx.user.id },

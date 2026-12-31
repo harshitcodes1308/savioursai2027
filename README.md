@@ -17,6 +17,8 @@
 
 ## What it is
 
+The native Android app is being built in [`apps/mobile/`](apps/mobile/) with its [launch plan](docs/android-launch-plan.md). A signed APK preview will be offered from the landing page after device testing; Play Billing and store release are separate launch steps.
+
 Saviours AI gives ICSE Class 10 students a structured place to plan study time, learn chapter-by-chapter, practise exam-style questions, and track preparation. The product has a Free plan, **Pro for ₹99 one-time**, and the **Sidekick Bundle for ₹299 one-time**.
 
 Sidekick Ebooks are an in-platform reading library. A student can buy any e-book for ₹49, or get all 10 current e-books, every upcoming Sidekick e-book, and Saviours AI Pro with the ₹299 bundle. Students read the books in the React PDF viewer; download controls are intentionally not provided.

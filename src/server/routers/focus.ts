@@ -1,6 +1,9 @@
 
 import { z } from "zod";
+import { TRPCError } from "@trpc/server";
 import { createTRPCRouter, featurePreviewProcedure } from "@/server/trpc";
+import { FEATURE_PREVIEW_LIMIT_MESSAGE } from "@/lib/feature-preview";
+import { hasPaidAccess } from "@/lib/paid-access";
 import { FocusTaskType, FocusModeType, FocusQuality, FocusCompletionStatus } from "@prisma/client";
 
 const protectedProcedure = featurePreviewProcedure("focus-mode");
@@ -42,6 +45,19 @@ export const focusRouter = createTRPCRouter({
             })
         )
         .mutation(async ({ ctx, input }) => {
+            if (!ctx.user.isDemo && normalizeFocusMode(input.mode) !== FocusModeType.POMODORO) {
+                const user = await ctx.prisma.user.findUnique({
+                    where: { id: ctx.user.id },
+                    select: { isPaid: true, planType: true, subscriptionStatus: true, subscriptionExpiry: true, createdAt: true },
+                });
+                if (!user) throw new TRPCError({ code: "UNAUTHORIZED" });
+                if (!hasPaidAccess(user)) {
+                    throw new TRPCError({
+                        code: "FORBIDDEN",
+                        message: `${FEATURE_PREVIEW_LIMIT_MESSAGE}: Upgrade to Pro or get the Sidekick bundle to use Deep Focus.`,
+                    });
+                }
+            }
             const session = await ctx.prisma.focusSession.create({
                 data: {
                     userId: ctx.user.id,

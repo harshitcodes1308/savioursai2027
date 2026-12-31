@@ -10,7 +10,7 @@ export const plannerRouter = createTRPCRouter({
         .input(
             z.object({
                 subjectId: z.string(),
-                chapterIds: z.array(z.string()),
+                chapterIds: z.array(z.string()).min(1).max(30),
                 startDate: z.string(), // ISO date string
                 targetDate: z.string(), // ISO date string
                 dailyHours: z.number().min(1).max(12),
@@ -19,6 +19,10 @@ export const plannerRouter = createTRPCRouter({
         .mutation(async ({ ctx, input }) => {
             const startDate = new Date(input.startDate);
             const targetDate = new Date(input.targetDate);
+            if (Number.isNaN(startDate.getTime()) || Number.isNaN(targetDate.getTime()) ||
+                targetDate < startDate || targetDate.getTime() - startDate.getTime() > 366 * 24 * 60 * 60 * 1000) {
+                throw new Error("Choose a valid study window of up to one year");
+            }
 
             // Fetch subject and chapters
             const subject = await ctx.prisma.subject.findUnique({
@@ -30,7 +34,7 @@ export const plannerRouter = createTRPCRouter({
             }
 
             const chapters = await ctx.prisma.chapter.findMany({
-                where: { id: { in: input.chapterIds } },
+                where: { id: { in: input.chapterIds }, subjectId: input.subjectId },
                 orderBy: { order: "asc" },
             });
 
@@ -185,7 +189,7 @@ export const plannerRouter = createTRPCRouter({
         )
         .mutation(async ({ ctx, input }) => {
             const plan = await ctx.prisma.dailyPlan.update({
-                where: { id: input.planId },
+                where: { id: input.planId, userId: ctx.user.id },
                 data: { completed: input.completed },
             });
 
@@ -204,7 +208,7 @@ export const plannerRouter = createTRPCRouter({
         )
         .mutation(async ({ ctx, input }) => {
             const plan = await ctx.prisma.dailyPlan.update({
-                where: { id: input.planId },
+                where: { id: input.planId, userId: ctx.user.id },
                 data: { notes: input.notes },
             });
 
@@ -218,7 +222,7 @@ export const plannerRouter = createTRPCRouter({
         .input(z.object({ planId: z.string() }))
         .mutation(async ({ ctx, input }) => {
             await ctx.prisma.dailyPlan.delete({
-                where: { id: input.planId },
+                where: { id: input.planId, userId: ctx.user.id },
             });
 
             return { success: true };

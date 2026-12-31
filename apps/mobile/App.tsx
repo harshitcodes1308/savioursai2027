@@ -17,7 +17,7 @@ import FocusScreen from './src/FocusScreen';
 import ProfileScreen from './src/ProfileScreen';
 import MasteryScreen from './src/MasteryScreen';
 import RoadmapScreen from './src/RoadmapScreen';
-import PurchaseScreen from './src/PurchaseScreen';
+import PurchaseScreen, { type PurchaseBook } from './src/PurchaseScreen';
 
 type Tab = 'today' | 'practice' | 'mastery' | 'library' | 'explore' | 'roadmap' | 'focus' | 'profile';
 const tabs = [
@@ -44,6 +44,8 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('today');
   const [plannerOpen, setPlannerOpen] = useState(false);
   const [purchaseOpen, setPurchaseOpen] = useState(false);
+  const [purchaseBook, setPurchaseBook] = useState<PurchaseBook | null>(null);
+  const [purchaseVersion, setPurchaseVersion] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -63,7 +65,8 @@ export default function App() {
   }, [plannerOpen, purchaseOpen, tab]);
 
   function completeIntro() { void AsyncStorage.setItem('saviours.intro.v1', '1'); setSeenIntro(true); }
-  function showUpgrade() { setPlannerOpen(false); setPurchaseOpen(true); }
+  function showUpgrade(book?: PurchaseBook) { setPlannerOpen(false); setPurchaseBook(book || null); setPurchaseOpen(true); }
+  function purchaseComplete() { setPurchaseOpen(false); setPurchaseBook(null); setPurchaseVersion(value => value + 1); }
 
   return <SafeAreaProvider><SafeAreaView style={s.safe} edges={['top', 'bottom']}><StatusBar style="light" />
     {booting ? <View style={s.splash}><Image source={require('./assets/android-icon-foreground.png')} style={s.splashLogo} /><Text style={s.splashText}>SAVIOURS AI</Text></View>
@@ -81,15 +84,15 @@ export default function App() {
       : <View style={{ flex: 1 }}>
         <View style={s.appHeader}><View style={s.headerBrand}><Image source={require('./assets/android-icon-foreground.png')} style={s.headerLogo} /><Text style={s.headerName}>SAVIOURS AI</Text></View>{tab === 'today' && !purchaseOpen && <Pressable accessibilityRole="button" onPress={() => setPlannerOpen(!plannerOpen)} style={s.plannerAction}><CalendarDays color={c.cyan} size={17} /><Text style={s.plannerText}>{plannerOpen ? 'Today' : 'Planner'}</Text></Pressable>}</View>
         <View style={{ flex: 1 }}>
-          {purchaseOpen ? <PurchaseScreen onBack={() => setPurchaseOpen(false)} onSuccess={() => setPurchaseOpen(false)} /> : plannerOpen ? <PlannerScreen onBack={() => setPlannerOpen(false)} /> : <>
+          {purchaseOpen ? <PurchaseScreen book={purchaseBook} onBack={() => setPurchaseOpen(false)} onSuccess={purchaseComplete} /> : plannerOpen ? <PlannerScreen onBack={() => setPlannerOpen(false)} /> : <>
             <View style={[s.tabPage, tab !== 'today' && s.hidden]}><TodayScreen onNavigate={setTab} /></View>
             <View style={[s.tabPage, tab !== 'practice' && s.hidden]}><PracticeScreen onUpgrade={showUpgrade} /></View>
             <View style={[s.tabPage, tab !== 'mastery' && s.hidden]}><MasteryScreen onUpgrade={showUpgrade} /></View>
-            <View style={[s.tabPage, tab !== 'library' && s.hidden]}><LibraryScreen onUpgrade={showUpgrade} /></View>
+            <View style={[s.tabPage, tab !== 'library' && s.hidden]}><LibraryScreen key={purchaseVersion} onUpgrade={showUpgrade} /></View>
             <View style={[s.tabPage, tab !== 'explore' && s.hidden]}><ExploreScreen onUpgrade={showUpgrade} /></View>
             <View style={[s.tabPage, tab !== 'roadmap' && s.hidden]}><RoadmapScreen onUpgrade={showUpgrade} /></View>
             <View style={[s.tabPage, tab !== 'focus' && s.hidden]}><FocusScreen onUpgrade={showUpgrade} /></View>
-            <View style={[s.tabPage, tab !== 'profile' && s.hidden]}><ProfileScreen onBuy={showUpgrade} onLogout={() => { setUser(null); setTab('today'); }} /></View>
+            <View style={[s.tabPage, tab !== 'profile' && s.hidden]}><ProfileScreen key={purchaseVersion} onBuy={() => showUpgrade()} onLogout={() => { setUser(null); setTab('today'); }} /></View>
           </>}
         </View>
         {!purchaseOpen && <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.tabBar} contentContainerStyle={s.tabBarContent}>{tabs.map(item => { const Icon = item.icon; return <Pressable key={item.key} accessibilityRole="tab" accessibilityState={{ selected: tab === item.key }} onPress={() => { setPlannerOpen(false); setTab(item.key); }} style={s.tabItem}><Icon color={tab === item.key ? c.cyan : c.muted} size={20} strokeWidth={tab === item.key ? 2.5 : 1.8} /><Text style={[s.tabLabel, tab === item.key && s.tabSelected]}>{item.label}</Text></Pressable>; })}</ScrollView>}

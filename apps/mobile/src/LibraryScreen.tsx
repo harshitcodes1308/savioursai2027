@@ -38,7 +38,7 @@ async function getMobileJson<T>(path: string): Promise<T> {
   throw new Error('Please sign in again.');
 }
 
-export default function LibraryScreen({ onUpgrade }: { onUpgrade: () => void }) {
+export default function LibraryScreen({ onUpgrade }: { onUpgrade: (book?: { id: string; name: string }) => void }) {
   const [tab, setTab] = useState<LibraryTab>('study');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -161,7 +161,7 @@ export default function LibraryScreen({ onUpgrade }: { onUpgrade: () => void }) 
         enablePaging={false}
       />
       <ErrorText message={error} />
-      {reader.mode === 'preview' && <View style={s.previewFooter}><Text style={s.previewFootnote}>Enjoying the preview? Read the complete Sidekick e-book with the Bundle.</Text><Button label="See access options" variant="secondary" onPress={onUpgrade} /></View>}
+      {reader.mode === 'preview' && <View style={s.previewFooter}><Text style={s.previewFootnote}>Enjoying the preview? Unlock this book or get the complete Sidekick Bundle.</Text><Button label="Unlock this book" variant="secondary" onPress={() => onUpgrade({ id: reader.book.id, name: reader.book.name })} /></View>}
     </View>;
   }
 

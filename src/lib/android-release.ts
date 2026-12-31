@@ -1,5 +1,5 @@
 /** Point to a verified, signed APK when the native preview is ready. */
 export const ANDROID_PREVIEW = {
-  version: "0.1.0",
-  url: "https://expo.dev/artifacts/eas/wWO1Dnfvz1JqUJ_lUey9W_RpceSYxLivTRHiovwAlwM.apk",
+  version: "0.1.1",
+  url: "https://expo.dev/artifacts/eas/yfHvN2P0LlscGS2YcCQR2MukZDpBwIILqy2H5QL5pgg.apk",
 } as const;
